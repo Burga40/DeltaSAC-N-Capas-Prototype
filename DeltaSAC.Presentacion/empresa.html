@@ -1,0 +1,2300 @@
+<!DOCTYPE html>
+<!--
+============================================================================
+CAPA DE PRESENTACIÓN - DeltaSAC.Presentacion
+Archivo: empresa.html
+Descripción: Panel Administrativo (Dashboard) interno de la empresa.
+             Simula consumir LadrilloBLL.ObtenerInventarioEmpresa() mediante
+             un arreglo JSON embebido (TODOS los registros, incluyendo agotados).
+             Incluye 7 secciones funcionales: Inventario, Dashboard, Producción,
+             Pedidos, Clientes, Reportes y Configuración.
+Empresa: Delta SAC - Fabricante y Comercializadora de Materiales de Construcción
+============================================================================
+-->
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description"
+        content="Delta SAC - Panel Administrativo de Inventario. Gestión interna de productos y stock.">
+    <title>Delta SAC | Panel Administrativo — Inventario</title>
+
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap"
+        rel="stylesheet">
+
+    <style>
+        /* ==================================================================
+           VARIABLES CSS - Sistema de Diseño Delta SAC (Tema Oscuro Admin)
+           ================================================================== */
+        :root {
+            --color-primario: #D35400;
+            --color-primario-claro: #E67E22;
+            --color-exito: #27AE60;
+            --color-peligro: #E74C3C;
+            --color-peligro-fondo: rgba(231, 76, 60, 0.08);
+            --color-peligro-borde: rgba(231, 76, 60, 0.25);
+            --color-advertencia: #F39C12;
+            --color-info: #3498DB;
+
+            --fondo-pagina: #0F1117;
+            --fondo-sidebar: #161920;
+            --fondo-tarjeta: #1A1D27;
+            --fondo-tabla-header: #1E2130;
+            --fondo-fila-hover: rgba(211, 84, 0, 0.06);
+            --fondo-input: #1E2130;
+
+            --texto-principal: #E8E8ED;
+            --texto-secundario: #8B8D97;
+            --texto-tenue: #5A5C66;
+
+            --borde-sutil: rgba(255, 255, 255, 0.06);
+            --borde-tabla: rgba(255, 255, 255, 0.05);
+
+            --sombra-tarjeta: 0 4px 20px rgba(0, 0, 0, 0.3);
+
+            --radio-borde: 14px;
+            --radio-borde-sm: 8px;
+
+            --transicion: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        /* ==================================================================
+           ESTILOS BASE
+           ================================================================== */
+        *,
+        *::before,
+        *::after {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background-color: var(--fondo-pagina);
+            color: var(--texto-principal);
+            line-height: 1.6;
+            min-height: 100vh;
+        }
+
+        .layout {
+            display: flex;
+            min-height: 100vh;
+        }
+
+        /* ==================================================================
+           SIDEBAR
+           ================================================================== */
+        .sidebar {
+            width: 260px;
+            background: var(--fondo-sidebar);
+            border-right: 1px solid var(--borde-sutil);
+            padding: 2rem 0;
+            display: flex;
+            flex-direction: column;
+            position: fixed;
+            height: 100vh;
+            z-index: 50;
+        }
+
+        .sidebar-logo {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 0 1.5rem;
+            margin-bottom: 2.5rem;
+        }
+
+        .sidebar-logo-icon {
+            width: 42px;
+            height: 42px;
+            background: linear-gradient(135deg, var(--color-primario-claro), var(--color-primario));
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.3rem;
+            font-weight: 800;
+            color: white;
+            box-shadow: 0 4px 12px rgba(211, 84, 0, 0.35);
+        }
+
+        .sidebar-logo-text {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .sidebar-logo-text h2 {
+            font-size: 1.15rem;
+            font-weight: 700;
+            color: var(--texto-principal);
+        }
+
+        .sidebar-logo-text span {
+            font-size: 0.65rem;
+            color: var(--texto-secundario);
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+        }
+
+        .sidebar-menu {
+            list-style: none;
+            flex: 1;
+            overflow-y: auto;
+        }
+
+        .sidebar-menu-label {
+            padding: 0 1.5rem;
+            font-size: 0.65rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            color: var(--texto-tenue);
+            margin-bottom: 0.75rem;
+            margin-top: 1.5rem;
+        }
+
+        .sidebar-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 0.75rem 1.5rem;
+            color: var(--texto-secundario);
+            text-decoration: none;
+            font-size: 0.88rem;
+            font-weight: 500;
+            transition: var(--transicion);
+            cursor: pointer;
+            border-left: 3px solid transparent;
+        }
+
+        .sidebar-item:hover {
+            background: rgba(211, 84, 0, 0.08);
+            color: var(--texto-principal);
+        }
+
+        .sidebar-item.activo {
+            background: rgba(211, 84, 0, 0.1);
+            color: var(--color-primario-claro);
+            border-left-color: var(--color-primario);
+            font-weight: 600;
+        }
+
+        .sidebar-item-icon {
+            font-size: 1.1rem;
+            width: 24px;
+            text-align: center;
+        }
+
+        .sidebar-footer {
+            padding: 1.5rem;
+            border-top: 1px solid var(--borde-sutil);
+        }
+
+        .sidebar-usuario {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .sidebar-avatar {
+            width: 36px;
+            height: 36px;
+            background: linear-gradient(135deg, #3498DB, #2C3E50);
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.85rem;
+            font-weight: 700;
+            color: white;
+        }
+
+        .sidebar-usuario-info {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .sidebar-usuario-nombre {
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: var(--texto-principal);
+        }
+
+        .sidebar-usuario-rol {
+            font-size: 0.7rem;
+            color: var(--texto-secundario);
+        }
+
+        /* ==================================================================
+           CONTENIDO PRINCIPAL
+           ================================================================== */
+        .contenido-principal {
+            flex: 1;
+            margin-left: 260px;
+            padding: 2rem 2.5rem;
+        }
+
+        /* Secciones: solo la activa es visible */
+        .seccion-vista {
+            display: none;
+            animation: fadeIn 0.4s ease;
+        }
+
+        .seccion-vista.activa {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* ==================================================================
+           HEADER DEL DASHBOARD (reutilizable)
+           ================================================================== */
+        .dashboard-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 2rem;
+        }
+
+        .dashboard-titulo h1 {
+            font-size: 1.8rem;
+            font-weight: 800;
+            letter-spacing: -0.5px;
+            margin-bottom: 0.3rem;
+        }
+
+        .dashboard-titulo p {
+            color: var(--texto-secundario);
+            font-size: 0.9rem;
+        }
+
+        .dashboard-fecha {
+            background: var(--fondo-tarjeta);
+            border: 1px solid var(--borde-sutil);
+            padding: 10px 18px;
+            border-radius: var(--radio-borde-sm);
+            color: var(--texto-secundario);
+            font-size: 0.85rem;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        /* ==================================================================
+           TARJETAS KPI
+           ================================================================== */
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 1.5rem;
+            margin-bottom: 2.5rem;
+        }
+
+        .kpi-card {
+            background: var(--fondo-tarjeta);
+            border: 1px solid var(--borde-sutil);
+            border-radius: var(--radio-borde);
+            padding: 1.5rem;
+            transition: var(--transicion);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .kpi-card::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 3px;
+            border-radius: 14px 14px 0 0;
+        }
+
+        .kpi-card:nth-child(1)::after {
+            background: linear-gradient(90deg, #3498DB, #2980B9);
+        }
+
+        .kpi-card:nth-child(2)::after {
+            background: linear-gradient(90deg, #27AE60, #2ECC71);
+        }
+
+        .kpi-card:nth-child(3)::after {
+            background: linear-gradient(90deg, #E74C3C, #C0392B);
+        }
+
+        .kpi-card:nth-child(4)::after {
+            background: linear-gradient(90deg, #F39C12, #E67E22);
+        }
+
+        .kpi-card:hover {
+            transform: translateY(-2px);
+            box-shadow: var(--sombra-tarjeta);
+        }
+
+        .kpi-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+        }
+
+        .kpi-label {
+            font-size: 0.78rem;
+            color: var(--texto-secundario);
+            font-weight: 500;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .kpi-icono {
+            font-size: 1.3rem;
+            opacity: 0.7;
+        }
+
+        .kpi-valor {
+            font-size: 2rem;
+            font-weight: 800;
+            letter-spacing: -1px;
+        }
+
+        .kpi-detalle {
+            font-size: 0.75rem;
+            color: var(--texto-secundario);
+            margin-top: 0.3rem;
+        }
+
+        /* ==================================================================
+           TABLA GENÉRICA - Reutilizable en todas las secciones
+           ================================================================== */
+        .tabla-seccion {
+            background: var(--fondo-tarjeta);
+            border: 1px solid var(--borde-sutil);
+            border-radius: var(--radio-borde);
+            overflow: hidden;
+        }
+
+        .tabla-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 1.5rem 2rem;
+            border-bottom: 1px solid var(--borde-sutil);
+            flex-wrap: wrap;
+            gap: 1rem;
+        }
+
+        .tabla-titulo {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .tabla-titulo h2 {
+            font-size: 1.15rem;
+            font-weight: 700;
+        }
+
+        .tabla-titulo .badge-total {
+            background: rgba(211, 84, 0, 0.15);
+            color: var(--color-primario-claro);
+            padding: 3px 10px;
+            border-radius: 20px;
+            font-size: 0.72rem;
+            font-weight: 600;
+        }
+
+        .tabla-acciones {
+            display: flex;
+            gap: 0.75rem;
+            align-items: center;
+        }
+
+        .input-busqueda {
+            background: var(--fondo-input);
+            border: 1px solid var(--borde-sutil);
+            color: var(--texto-principal);
+            padding: 9px 16px;
+            border-radius: var(--radio-borde-sm);
+            font-family: inherit;
+            font-size: 0.85rem;
+            width: 240px;
+            transition: var(--transicion);
+        }
+
+        .input-busqueda::placeholder {
+            color: var(--texto-tenue);
+        }
+
+        .input-busqueda:focus {
+            outline: none;
+            border-color: var(--color-primario);
+            box-shadow: 0 0 0 3px rgba(211, 84, 0, 0.15);
+        }
+
+        .btn-accion {
+            color: white;
+            border: none;
+            padding: 9px 18px;
+            border-radius: var(--radio-borde-sm);
+            cursor: pointer;
+            font-family: inherit;
+            font-weight: 600;
+            font-size: 0.82rem;
+            transition: var(--transicion);
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .btn-accion:hover {
+            transform: translateY(-1px);
+        }
+
+        .btn-primario {
+            background: linear-gradient(135deg, var(--color-primario), var(--color-primario-claro));
+        }
+
+        .btn-primario:hover {
+            box-shadow: 0 4px 12px rgba(211, 84, 0, 0.3);
+        }
+
+        .btn-exito {
+            background: linear-gradient(135deg, #27AE60, #2ECC71);
+        }
+
+        .btn-exito:hover {
+            box-shadow: 0 4px 12px rgba(39, 174, 96, 0.3);
+        }
+
+        .btn-info {
+            background: linear-gradient(135deg, #3498DB, #2980B9);
+        }
+
+        .btn-info:hover {
+            box-shadow: 0 4px 12px rgba(52, 152, 219, 0.3);
+        }
+
+        .btn-secundario {
+            background: var(--fondo-input);
+            border: 1px solid var(--borde-sutil);
+            color: var(--texto-secundario);
+        }
+
+        .btn-secundario:hover {
+            color: var(--texto-principal);
+            background: rgba(255, 255, 255, 0.08);
+        }
+
+        .tabla-contenedor {
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        thead {
+            background: var(--fondo-tabla-header);
+        }
+
+        thead th {
+            padding: 1rem 1.5rem;
+            text-align: left;
+            font-size: 0.72rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--texto-secundario);
+            border-bottom: 1px solid var(--borde-tabla);
+            white-space: nowrap;
+        }
+
+        tbody tr {
+            border-bottom: 1px solid var(--borde-tabla);
+            transition: var(--transicion);
+        }
+
+        tbody tr:hover {
+            background: var(--fondo-fila-hover);
+        }
+
+        tbody td {
+            padding: 1rem 1.5rem;
+            font-size: 0.9rem;
+            vertical-align: middle;
+        }
+
+        .celda-id {
+            font-weight: 600;
+            color: var(--texto-tenue);
+            font-size: 0.85rem;
+        }
+
+        .celda-producto {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .producto-avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2rem;
+            flex-shrink: 0;
+        }
+
+        .avatar-muros {
+            background: rgba(52, 152, 219, 0.15);
+        }
+
+        .avatar-tabiqueria {
+            background: rgba(155, 89, 182, 0.15);
+        }
+
+        .avatar-techos {
+            background: rgba(46, 204, 113, 0.15);
+        }
+
+        .avatar-revestimiento {
+            background: rgba(241, 196, 15, 0.15);
+        }
+
+        .producto-nombre-tabla {
+            font-weight: 600;
+            color: var(--texto-principal);
+        }
+
+        .categoria-badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.72rem;
+            font-weight: 600;
+            letter-spacing: 0.3px;
+        }
+
+        .cat-muros {
+            background: rgba(52, 152, 219, 0.12);
+            color: #5DADE2;
+        }
+
+        .cat-tabiqueria {
+            background: rgba(155, 89, 182, 0.12);
+            color: #BB8FCE;
+        }
+
+        .cat-techos {
+            background: rgba(46, 204, 113, 0.12);
+            color: #58D68D;
+        }
+
+        .cat-revestimiento {
+            background: rgba(241, 196, 15, 0.12);
+            color: #F4D03F;
+        }
+
+        .celda-precio {
+            font-weight: 700;
+            color: var(--texto-principal);
+            font-size: 0.95rem;
+        }
+
+        .stock-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 5px 14px;
+            border-radius: 20px;
+            font-size: 0.78rem;
+            font-weight: 600;
+        }
+
+        .stock-disponible {
+            background: rgba(39, 174, 96, 0.12);
+            color: #2ECC71;
+        }
+
+        .stock-bajo {
+            background: rgba(243, 156, 18, 0.12);
+            color: #F39C12;
+        }
+
+        .stock-agotado {
+            background: rgba(231, 76, 60, 0.12);
+            color: #E74C3C;
+        }
+
+        .stock-punto {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+        }
+
+        .punto-disponible {
+            background: #2ECC71;
+        }
+
+        .punto-bajo {
+            background: #F39C12;
+        }
+
+        .punto-agotado {
+            background: #E74C3C;
+            animation: parpadeo 1.5s ease-in-out infinite;
+        }
+
+        @keyframes parpadeo {
+
+            0%,
+            100% {
+                opacity: 1;
+            }
+
+            50% {
+                opacity: 0.3;
+            }
+        }
+
+        .fila-agotada {
+            background: var(--color-peligro-fondo) !important;
+        }
+
+        .fila-agotada td {
+            color: #E74C3C !important;
+        }
+
+        .fila-agotada .producto-nombre-tabla {
+            color: #E74C3C !important;
+        }
+
+        .fila-agotada .celda-precio {
+            color: #E74C3C !important;
+            opacity: 0.7;
+        }
+
+        .alerta-agotado {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            color: #E74C3C;
+            font-weight: 700;
+            font-size: 0.78rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .tabla-footer {
+            padding: 1rem 2rem;
+            border-top: 1px solid var(--borde-sutil);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .tabla-footer-info {
+            font-size: 0.8rem;
+            color: var(--texto-secundario);
+        }
+
+        .tabla-footer-leyenda {
+            display: flex;
+            gap: 1.5rem;
+            font-size: 0.75rem;
+            color: var(--texto-secundario);
+        }
+
+        .leyenda-item {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .leyenda-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+        }
+
+        /* ==================================================================
+           STATUS BADGES GENÉRICOS
+           ================================================================== */
+        .status-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 5px 14px;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+
+        .status-completado {
+            background: rgba(39, 174, 96, 0.12);
+            color: #2ECC71;
+        }
+
+        .status-pendiente {
+            background: rgba(243, 156, 18, 0.12);
+            color: #F39C12;
+        }
+
+        .status-proceso {
+            background: rgba(52, 152, 219, 0.12);
+            color: #5DADE2;
+        }
+
+        .status-cancelado {
+            background: rgba(231, 76, 60, 0.12);
+            color: #E74C3C;
+        }
+
+        .status-activo {
+            background: rgba(39, 174, 96, 0.12);
+            color: #2ECC71;
+        }
+
+        .status-inactivo {
+            background: rgba(139, 141, 151, 0.15);
+            color: #8B8D97;
+        }
+
+        /* ==================================================================
+           GRÁFICOS CON CSS (Barras para Dashboard y Reportes)
+           ================================================================== */
+        .grafico-barras {
+            display: flex;
+            gap: 1.5rem;
+            align-items: flex-end;
+            height: 220px;
+            padding: 1.5rem 2rem;
+            justify-content: space-around;
+        }
+
+        .barra-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+            flex: 1;
+            max-width: 100px;
+        }
+
+        .barra {
+            width: 100%;
+            border-radius: 8px 8px 4px 4px;
+            transition: all 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+            min-height: 8px;
+            position: relative;
+            cursor: pointer;
+        }
+
+        .barra:hover {
+            opacity: 0.85;
+            transform: scaleY(1.03);
+            transform-origin: bottom;
+        }
+
+        .barra-label {
+            font-size: 0.7rem;
+            color: var(--texto-secundario);
+            text-align: center;
+            white-space: nowrap;
+        }
+
+        .barra-valor {
+            font-size: 0.75rem;
+            font-weight: 700;
+            color: var(--texto-principal);
+        }
+
+        /* Gráfico de Dona (CSS puro) */
+        .dona-container {
+            display: flex;
+            align-items: center;
+            gap: 2.5rem;
+            padding: 2rem;
+        }
+
+        .dona {
+            width: 160px;
+            height: 160px;
+            border-radius: 50%;
+            position: relative;
+            flex-shrink: 0;
+        }
+
+        .dona-centro {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 90px;
+            height: 90px;
+            border-radius: 50%;
+            background: var(--fondo-tarjeta);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .dona-centro-valor {
+            font-size: 1.3rem;
+            font-weight: 800;
+        }
+
+        .dona-centro-label {
+            font-size: 0.6rem;
+            color: var(--texto-secundario);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .dona-leyenda {
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+        }
+
+        .dona-leyenda-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 0.85rem;
+            color: var(--texto-secundario);
+        }
+
+        .dona-leyenda-color {
+            width: 12px;
+            height: 12px;
+            border-radius: 4px;
+            flex-shrink: 0;
+        }
+
+        .dona-leyenda-valor {
+            font-weight: 700;
+            color: var(--texto-principal);
+            margin-left: auto;
+        }
+
+        /* ==================================================================
+           TARJETAS DE CONTENIDO COMPACTAS
+           ================================================================== */
+        .cards-grid-3 {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .cards-grid-2 {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .card-contenido {
+            background: var(--fondo-tarjeta);
+            border: 1px solid var(--borde-sutil);
+            border-radius: var(--radio-borde);
+            overflow: hidden;
+        }
+
+        .card-contenido-header {
+            padding: 1.25rem 1.5rem;
+            border-bottom: 1px solid var(--borde-sutil);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .card-contenido-header h3 {
+            font-size: 1rem;
+            font-weight: 700;
+        }
+
+        .card-contenido-body {
+            padding: 1.5rem;
+        }
+
+        /* ==================================================================
+           FORMULARIO (Configuración)
+           ================================================================== */
+        .form-grupo {
+            margin-bottom: 1.5rem;
+        }
+
+        .form-label {
+            display: block;
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: var(--texto-secundario);
+            margin-bottom: 0.5rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .form-input,
+        .form-select,
+        .form-textarea {
+            width: 100%;
+            background: var(--fondo-input);
+            border: 1px solid var(--borde-sutil);
+            color: var(--texto-principal);
+            padding: 11px 16px;
+            border-radius: var(--radio-borde-sm);
+            font-family: inherit;
+            font-size: 0.9rem;
+            transition: var(--transicion);
+        }
+
+        .form-textarea {
+            resize: vertical;
+            min-height: 80px;
+        }
+
+        .form-input:focus,
+        .form-select:focus,
+        .form-textarea:focus {
+            outline: none;
+            border-color: var(--color-primario);
+            box-shadow: 0 0 0 3px rgba(211, 84, 0, 0.15);
+        }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1.5rem;
+        }
+
+        .form-switch {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 1rem 0;
+            border-bottom: 1px solid var(--borde-sutil);
+        }
+
+        .form-switch-label {
+            font-size: 0.88rem;
+            color: var(--texto-principal);
+        }
+
+        .form-switch-desc {
+            font-size: 0.75rem;
+            color: var(--texto-secundario);
+            margin-top: 2px;
+        }
+
+        .toggle {
+            width: 48px;
+            height: 26px;
+            border-radius: 13px;
+            background: var(--texto-tenue);
+            cursor: pointer;
+            transition: var(--transicion);
+            position: relative;
+            border: none;
+            padding: 0;
+        }
+
+        .toggle.activo {
+            background: var(--color-exito);
+        }
+
+        .toggle::after {
+            content: '';
+            position: absolute;
+            top: 3px;
+            left: 3px;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: white;
+            transition: var(--transicion);
+        }
+
+        .toggle.activo::after {
+            left: 25px;
+        }
+
+        /* ==================================================================
+           ACTIVIDAD RECIENTE / TIMELINE
+           ================================================================== */
+        .timeline {
+            padding: 0.5rem 0;
+        }
+
+        .timeline-item {
+            display: flex;
+            gap: 1rem;
+            padding: 1rem 0;
+            border-bottom: 1px solid var(--borde-sutil);
+        }
+
+        .timeline-item:last-child {
+            border-bottom: none;
+        }
+
+        .timeline-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            margin-top: 6px;
+            flex-shrink: 0;
+        }
+
+        .timeline-contenido {
+            flex: 1;
+        }
+
+        .timeline-texto {
+            font-size: 0.85rem;
+            color: var(--texto-principal);
+        }
+
+        .timeline-hora {
+            font-size: 0.72rem;
+            color: var(--texto-tenue);
+            margin-top: 2px;
+        }
+
+        /* ==================================================================
+           TOAST
+           ================================================================== */
+        .toast {
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            background: linear-gradient(135deg, #27AE60, #2ECC71);
+            color: white;
+            padding: 16px 28px;
+            border-radius: var(--radio-borde-sm);
+            box-shadow: 0 8px 30px rgba(39, 174, 96, 0.35);
+            font-weight: 600;
+            font-size: 0.95rem;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            z-index: 1000;
+            transform: translateX(120%);
+            transition: transform 0.4s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+        }
+
+        .toast.visible {
+            transform: translateX(0);
+        }
+
+        /* ==================================================================
+           RESPONSIVE
+           ================================================================== */
+        @media (max-width: 1024px) {
+            .sidebar {
+                display: none;
+            }
+
+            .contenido-principal {
+                margin-left: 0;
+            }
+
+            .kpi-grid,
+            .cards-grid-3 {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        @media (max-width: 768px) {
+
+            .kpi-grid,
+            .cards-grid-3,
+            .cards-grid-2 {
+                grid-template-columns: 1fr;
+            }
+
+            .dashboard-header {
+                flex-direction: column;
+                gap: 1rem;
+            }
+
+            .tabla-header {
+                flex-direction: column;
+                gap: 1rem;
+                align-items: flex-start;
+            }
+
+            .form-row {
+                grid-template-columns: 1fr;
+            }
+
+            .dona-container {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="layout">
+
+        <!-- ================================================================
+         SIDEBAR
+         ================================================================ -->
+        <aside class="sidebar" id="sidebar-navegacion">
+            <div class="sidebar-logo">
+                <div class="sidebar-logo-icon">Δ</div>
+                <div class="sidebar-logo-text">
+                    <h2>Delta SAC</h2>
+                    <span>Panel Admin</span>
+                </div>
+            </div>
+
+            <ul class="sidebar-menu">
+                <li class="sidebar-menu-label">Principal</li>
+                <li class="sidebar-item activo" data-seccion="inventario" onclick="navegarA('inventario')">
+                    <span class="sidebar-item-icon">📦</span> Inventario
+                </li>
+                <li class="sidebar-item" data-seccion="dashboard" onclick="navegarA('dashboard')">
+                    <span class="sidebar-item-icon">📊</span> Dashboard
+                </li>
+                <li class="sidebar-item" data-seccion="produccion" onclick="navegarA('produccion')">
+                    <span class="sidebar-item-icon">🏭</span> Producción
+                </li>
+
+                <li class="sidebar-menu-label">Gestión</li>
+                <li class="sidebar-item" data-seccion="pedidos" onclick="navegarA('pedidos')">
+                    <span class="sidebar-item-icon">📋</span> Pedidos
+                </li>
+                <li class="sidebar-item" data-seccion="clientes" onclick="navegarA('clientes')">
+                    <span class="sidebar-item-icon">👥</span> Clientes
+                </li>
+                <li class="sidebar-item" data-seccion="reportes" onclick="navegarA('reportes')">
+                    <span class="sidebar-item-icon">📈</span> Reportes
+                </li>
+
+                <li class="sidebar-menu-label">Sistema</li>
+                <li class="sidebar-item" data-seccion="configuracion" onclick="navegarA('configuracion')">
+                    <span class="sidebar-item-icon">⚙️</span> Configuración
+                </li>
+            </ul>
+
+            <div class="sidebar-footer">
+                <div class="sidebar-usuario">
+                    <div class="sidebar-avatar">DM</div>
+                    <div class="sidebar-usuario-info">
+                        <span class="sidebar-usuario-nombre">Diego Miranda</span>
+                        <span class="sidebar-usuario-rol">Administrador</span>
+                    </div>
+                </div>
+            </div>
+        </aside>
+
+        <!-- ================================================================
+         CONTENIDO PRINCIPAL - Secciones dinámicas
+         ================================================================ -->
+        <main class="contenido-principal">
+
+            <!-- ============================================================
+             SECCIÓN 1: INVENTARIO
+             ============================================================ -->
+            <div class="seccion-vista activa" id="vista-inventario">
+                <div class="dashboard-header">
+                    <div class="dashboard-titulo">
+                        <h1>📦 Inventario de Productos</h1>
+                        <p>Gestión completa del stock de ladrillos — Delta SAC</p>
+                    </div>
+                    <div class="dashboard-fecha" id="fecha-actual">📅 Cargando...</div>
+                </div>
+
+                <div class="kpi-grid" id="kpi-grid"></div>
+
+                <div class="tabla-seccion">
+                    <div class="tabla-header">
+                        <div class="tabla-titulo">
+                            <h2>📋 Listado Completo</h2>
+                            <span class="badge-total" id="badge-total-productos">0 productos</span>
+                        </div>
+                        <div class="tabla-acciones">
+                            <input type="text" class="input-busqueda" id="input-busqueda-inv"
+                                placeholder="🔍 Buscar producto..." oninput="filtrarTabla(this.value)">
+                            <button class="btn-accion btn-primario" onclick="exportarDatos()">📥 Exportar</button>
+                        </div>
+                    </div>
+                    <div class="tabla-contenedor">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Producto</th>
+                                    <th>Categoría</th>
+                                    <th>Precio / Millar</th>
+                                    <th>Stock (Millares)</th>
+                                    <th>Estado</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tabla-cuerpo"></tbody>
+                        </table>
+                    </div>
+                    <div class="tabla-footer">
+                        <span class="tabla-footer-info" id="footer-info">Mostrando 0 de 0 productos</span>
+                        <div class="tabla-footer-leyenda">
+                            <span class="leyenda-item"><span class="leyenda-dot" style="background:#2ECC71;"></span>
+                                Disponible</span>
+                            <span class="leyenda-item"><span class="leyenda-dot" style="background:#F39C12;"></span>
+                                Stock bajo</span>
+                            <span class="leyenda-item"><span class="leyenda-dot" style="background:#E74C3C;"></span>
+                                Agotado</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ============================================================
+             SECCIÓN 2: DASHBOARD
+             ============================================================ -->
+            <div class="seccion-vista" id="vista-dashboard">
+                <div class="dashboard-header">
+                    <div class="dashboard-titulo">
+                        <h1>📊 Dashboard General</h1>
+                        <p>Resumen ejecutivo de la operación — Delta SAC</p>
+                    </div>
+                    <div class="dashboard-fecha" id="fecha-dashboard">📅 Cargando...</div>
+                </div>
+
+                <div class="kpi-grid" id="kpi-dashboard"></div>
+
+                <div class="cards-grid-2">
+                    <!-- Gráfico de ventas por producto -->
+                    <div class="card-contenido">
+                        <div class="card-contenido-header">
+                            <h3>📊 Ventas del Mes (Millares)</h3>
+                            <span style="font-size:0.75rem;color:var(--texto-secundario);">Julio 2026</span>
+                        </div>
+                        <div class="card-contenido-body" style="padding:0;">
+                            <div class="grafico-barras" id="grafico-ventas"></div>
+                        </div>
+                    </div>
+
+                    <!-- Distribución por categoría (Dona) -->
+                    <div class="card-contenido">
+                        <div class="card-contenido-header">
+                            <h3>🎯 Distribución por Categoría</h3>
+                            <span style="font-size:0.75rem;color:var(--texto-secundario);">Stock actual</span>
+                        </div>
+                        <div class="card-contenido-body" style="padding:0;">
+                            <div class="dona-container" id="dona-categorias"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Actividad Reciente -->
+                <div class="card-contenido">
+                    <div class="card-contenido-header">
+                        <h3>🕐 Actividad Reciente</h3>
+                        <span style="font-size:0.75rem;color:var(--texto-secundario);">Últimas 24 horas</span>
+                    </div>
+                    <div class="card-contenido-body" style="padding: 0.5rem 1.5rem;">
+                        <div class="timeline" id="timeline-actividad"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ============================================================
+             SECCIÓN 3: PRODUCCIÓN
+             ============================================================ -->
+            <div class="seccion-vista" id="vista-produccion">
+                <div class="dashboard-header">
+                    <div class="dashboard-titulo">
+                        <h1>🏭 Gestión de Producción</h1>
+                        <p>Órdenes de producción y planificación de planta — Delta SAC</p>
+                    </div>
+                    <div class="dashboard-fecha" id="fecha-produccion">📅 Cargando...</div>
+                </div>
+
+                <div class="kpi-grid" id="kpi-produccion"></div>
+
+                <div class="tabla-seccion">
+                    <div class="tabla-header">
+                        <div class="tabla-titulo">
+                            <h2>📋 Órdenes de Producción</h2>
+                            <span class="badge-total" id="badge-produccion">0 órdenes</span>
+                        </div>
+                        <div class="tabla-acciones">
+                            <input type="text" class="input-busqueda" id="input-busqueda-prod"
+                                placeholder="🔍 Buscar orden..." oninput="filtrarProduccion(this.value)">
+                            <button class="btn-accion btn-exito" onclick="nuevaOrdenProduccion()">➕ Nueva Orden</button>
+                        </div>
+                    </div>
+                    <div class="tabla-contenedor">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Orden</th>
+                                    <th>Producto</th>
+                                    <th>Cantidad (Millares)</th>
+                                    <th>Fecha Inicio</th>
+                                    <th>Fecha Estimada</th>
+                                    <th>Estado</th>
+                                    <th>Acciones</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tabla-produccion"></tbody>
+                        </table>
+                    </div>
+                    <div class="tabla-footer">
+                        <span class="tabla-footer-info" id="footer-produccion">Mostrando 0 órdenes</span>
+                        <div class="tabla-footer-leyenda">
+                            <span class="leyenda-item"><span class="leyenda-dot" style="background:#5DADE2;"></span> En
+                                proceso</span>
+                            <span class="leyenda-item"><span class="leyenda-dot" style="background:#F39C12;"></span>
+                                Pendiente</span>
+                            <span class="leyenda-item"><span class="leyenda-dot" style="background:#2ECC71;"></span>
+                                Completado</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ============================================================
+             SECCIÓN 4: PEDIDOS
+             ============================================================ -->
+            <div class="seccion-vista" id="vista-pedidos">
+                <div class="dashboard-header">
+                    <div class="dashboard-titulo">
+                        <h1>📋 Gestión de Pedidos</h1>
+                        <p>Control de pedidos de clientes — Delta SAC</p>
+                    </div>
+                    <div class="dashboard-fecha" id="fecha-pedidos">📅 Cargando...</div>
+                </div>
+
+                <div class="kpi-grid" id="kpi-pedidos"></div>
+
+                <div class="tabla-seccion">
+                    <div class="tabla-header">
+                        <div class="tabla-titulo">
+                            <h2>📋 Listado de Pedidos</h2>
+                            <span class="badge-total" id="badge-pedidos">0 pedidos</span>
+                        </div>
+                        <div class="tabla-acciones">
+                            <input type="text" class="input-busqueda" id="input-busqueda-ped"
+                                placeholder="🔍 Buscar pedido..." oninput="filtrarPedidos(this.value)">
+                            <button class="btn-accion btn-exito" onclick="nuevoPedido()">➕ Nuevo Pedido</button>
+                        </div>
+                    </div>
+                    <div class="tabla-contenedor">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>N° Pedido</th>
+                                    <th>Cliente</th>
+                                    <th>Producto</th>
+                                    <th>Cantidad</th>
+                                    <th>Total</th>
+                                    <th>Fecha</th>
+                                    <th>Estado</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tabla-pedidos"></tbody>
+                        </table>
+                    </div>
+                    <div class="tabla-footer">
+                        <span class="tabla-footer-info" id="footer-pedidos">Mostrando 0 pedidos</span>
+                        <div class="tabla-footer-leyenda">
+                            <span class="leyenda-item"><span class="leyenda-dot" style="background:#2ECC71;"></span>
+                                Entregado</span>
+                            <span class="leyenda-item"><span class="leyenda-dot" style="background:#5DADE2;"></span> En
+                                camino</span>
+                            <span class="leyenda-item"><span class="leyenda-dot" style="background:#F39C12;"></span>
+                                Pendiente</span>
+                            <span class="leyenda-item"><span class="leyenda-dot" style="background:#E74C3C;"></span>
+                                Cancelado</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ============================================================
+             SECCIÓN 5: CLIENTES
+             ============================================================ -->
+            <div class="seccion-vista" id="vista-clientes">
+                <div class="dashboard-header">
+                    <div class="dashboard-titulo">
+                        <h1>👥 Gestión de Clientes</h1>
+                        <p>Base de datos de clientes registrados — Delta SAC</p>
+                    </div>
+                    <div class="dashboard-fecha" id="fecha-clientes">📅 Cargando...</div>
+                </div>
+
+                <div class="kpi-grid" id="kpi-clientes"></div>
+
+                <div class="tabla-seccion">
+                    <div class="tabla-header">
+                        <div class="tabla-titulo">
+                            <h2>👥 Directorio de Clientes</h2>
+                            <span class="badge-total" id="badge-clientes">0 clientes</span>
+                        </div>
+                        <div class="tabla-acciones">
+                            <input type="text" class="input-busqueda" id="input-busqueda-cli"
+                                placeholder="🔍 Buscar cliente..." oninput="filtrarClientes(this.value)">
+                            <button class="btn-accion btn-exito" onclick="nuevoCliente()">➕ Nuevo Cliente</button>
+                        </div>
+                    </div>
+                    <div class="tabla-contenedor">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Cliente</th>
+                                    <th>RUC / DNI</th>
+                                    <th>Teléfono</th>
+                                    <th>Ciudad</th>
+                                    <th>Compras</th>
+                                    <th>Estado</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tabla-clientes"></tbody>
+                        </table>
+                    </div>
+                    <div class="tabla-footer">
+                        <span class="tabla-footer-info" id="footer-clientes">Mostrando 0 clientes</span>
+                        <div></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ============================================================
+             SECCIÓN 6: REPORTES
+             ============================================================ -->
+            <div class="seccion-vista" id="vista-reportes">
+                <div class="dashboard-header">
+                    <div class="dashboard-titulo">
+                        <h1>📈 Reportes y Análisis</h1>
+                        <p>Informes de desempeño empresarial — Delta SAC</p>
+                    </div>
+                    <div class="dashboard-fecha" id="fecha-reportes">📅 Cargando...</div>
+                </div>
+
+                <div class="cards-grid-3" id="reportes-grid"></div>
+
+                <div class="cards-grid-2">
+                    <div class="card-contenido">
+                        <div class="card-contenido-header">
+                            <h3>📊 Ingresos Mensuales (S/)</h3>
+                            <span style="font-size:0.75rem;color:var(--texto-secundario);">Últimos 6 meses</span>
+                        </div>
+                        <div class="card-contenido-body" style="padding:0;">
+                            <div class="grafico-barras" id="grafico-ingresos"></div>
+                        </div>
+                    </div>
+
+                    <div class="card-contenido">
+                        <div class="card-contenido-header">
+                            <h3>🏆 Top Productos Vendidos</h3>
+                            <span style="font-size:0.75rem;color:var(--texto-secundario);">Acumulado 2026</span>
+                        </div>
+                        <div class="card-contenido-body" style="padding:0;">
+                            <div class="grafico-barras" id="grafico-top-productos"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card-contenido">
+                    <div class="card-contenido-header">
+                        <h3>📄 Reportes Disponibles</h3>
+                        <button class="btn-accion btn-info" onclick="generarReporte()">📥 Generar Reporte</button>
+                    </div>
+                    <div class="tabla-contenedor">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Reporte</th>
+                                    <th>Descripción</th>
+                                    <th>Última Generación</th>
+                                    <th>Acciones</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tabla-reportes"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ============================================================
+             SECCIÓN 7: CONFIGURACIÓN
+             ============================================================ -->
+            <div class="seccion-vista" id="vista-configuracion">
+                <div class="dashboard-header">
+                    <div class="dashboard-titulo">
+                        <h1>⚙️ Configuración del Sistema</h1>
+                        <p>Ajustes generales de la plataforma — Delta SAC</p>
+                    </div>
+                    <div class="dashboard-fecha" id="fecha-config">📅 Cargando...</div>
+                </div>
+
+                <div class="cards-grid-2">
+                    <!-- Datos de la Empresa -->
+                    <div class="card-contenido">
+                        <div class="card-contenido-header">
+                            <h3>🏢 Datos de la Empresa</h3>
+                            <button class="btn-accion btn-primario" onclick="guardarConfigEmpresa()">💾 Guardar</button>
+                        </div>
+                        <div class="card-contenido-body">
+                            <div class="form-row">
+                                <div class="form-grupo">
+                                    <label class="form-label">Razón Social</label>
+                                    <input type="text" class="form-input" id="cfg-razon" value="Delta SAC">
+                                </div>
+                                <div class="form-grupo">
+                                    <label class="form-label">RUC</label>
+                                    <input type="text" class="form-input" id="cfg-ruc" value="20481234567">
+                                </div>
+                            </div>
+                            <div class="form-grupo">
+                                <label class="form-label">Dirección</label>
+                                <input type="text" class="form-input" id="cfg-direccion"
+                                    value="Av. Industrial 456, Trujillo, La Libertad">
+                            </div>
+                            <div class="form-row">
+                                <div class="form-grupo">
+                                    <label class="form-label">Teléfono</label>
+                                    <input type="text" class="form-input" id="cfg-telefono" value="(044) 234-567">
+                                </div>
+                                <div class="form-grupo">
+                                    <label class="form-label">Email</label>
+                                    <input type="email" class="form-input" id="cfg-email" value="ventas@deltasac.pe">
+                                </div>
+                            </div>
+                            <div class="form-grupo">
+                                <label class="form-label">Descripción</label>
+                                <textarea class="form-textarea"
+                                    id="cfg-descripcion">Fabricante y comercializadora de materiales de construcción especializados en ladrillos de alta calidad para el sector construcción en la región La Libertad.</textarea>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Preferencias del Sistema -->
+                    <div class="card-contenido">
+                        <div class="card-contenido-header">
+                            <h3>🔧 Preferencias del Sistema</h3>
+                            <button class="btn-accion btn-primario" onclick="guardarConfigSistema()">💾 Guardar</button>
+                        </div>
+                        <div class="card-contenido-body">
+                            <div class="form-switch">
+                                <div>
+                                    <div class="form-switch-label">Notificaciones de stock bajo</div>
+                                    <div class="form-switch-desc">Alertar cuando un producto tenga menos de 50 millares
+                                    </div>
+                                </div>
+                                <button class="toggle activo" id="toggle-notif-stock"
+                                    onclick="toggleSwitch(this)"></button>
+                            </div>
+                            <div class="form-switch">
+                                <div>
+                                    <div class="form-switch-label">Modo oscuro</div>
+                                    <div class="form-switch-desc">Tema visual del panel administrativo</div>
+                                </div>
+                                <button class="toggle activo" id="toggle-modo-oscuro"
+                                    onclick="toggleSwitch(this)"></button>
+                            </div>
+                            <div class="form-switch">
+                                <div>
+                                    <div class="form-switch-label">Alertas por email</div>
+                                    <div class="form-switch-desc">Enviar notificaciones al correo del administrador
+                                    </div>
+                                </div>
+                                <button class="toggle" id="toggle-email-alertas" onclick="toggleSwitch(this)"></button>
+                            </div>
+                            <div class="form-switch">
+                                <div>
+                                    <div class="form-switch-label">Exportación automática</div>
+                                    <div class="form-switch-desc">Generar reporte CSV cada fin de mes</div>
+                                </div>
+                                <button class="toggle" id="toggle-export-auto" onclick="toggleSwitch(this)"></button>
+                            </div>
+                            <div class="form-switch" style="border-bottom:none;">
+                                <div>
+                                    <div class="form-switch-label">Respaldo automático</div>
+                                    <div class="form-switch-desc">Crear copia de seguridad diaria de los datos</div>
+                                </div>
+                                <button class="toggle activo" id="toggle-backup" onclick="toggleSwitch(this)"></button>
+                            </div>
+
+                            <div class="form-grupo" style="margin-top:1.5rem;">
+                                <label class="form-label">Stock mínimo de alerta (Millares)</label>
+                                <input type="number" class="form-input" id="cfg-stock-minimo" value="50">
+                            </div>
+                            <div class="form-grupo">
+                                <label class="form-label">Moneda</label>
+                                <select class="form-select" id="cfg-moneda">
+                                    <option value="PEN" selected>🇵🇪 Sol Peruano (S/)</option>
+                                    <option value="USD">🇺🇸 Dólar Americano ($)</option>
+                                    <option value="EUR">🇪🇺 Euro (€)</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Info del Sistema -->
+                <div class="card-contenido">
+                    <div class="card-contenido-header">
+                        <h3>ℹ️ Información del Sistema</h3>
+                    </div>
+                    <div class="card-contenido-body">
+                        <div class="form-row">
+                            <div>
+                                <div style="font-size:0.8rem;color:var(--texto-secundario);margin-bottom:0.3rem;">
+                                    Versión del Sistema</div>
+                                <div style="font-weight:600;">v1.0.0 — Prototipo Funcional</div>
+                            </div>
+                            <div>
+                                <div style="font-size:0.8rem;color:var(--texto-secundario);margin-bottom:0.3rem;">
+                                    Arquitectura</div>
+                                <div style="font-weight:600;">N-Capas (Entidades → Datos → Negocio → Presentación)</div>
+                            </div>
+                        </div>
+                        <div class="form-row" style="margin-top:1rem;">
+                            <div>
+                                <div style="font-size:0.8rem;color:var(--texto-secundario);margin-bottom:0.3rem;">
+                                    Tecnologías</div>
+                                <div style="font-weight:600;">C# / HTML5 / CSS3 / JavaScript</div>
+                            </div>
+                            <div>
+                                <div style="font-size:0.8rem;color:var(--texto-secundario);margin-bottom:0.3rem;">
+                                    Universidad</div>
+                                <div style="font-weight:600;">UPN Trujillo — Ingeniería de Sistemas</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </main>
+    </div>
+
+    <!-- Toast -->
+    <div class="toast" id="toast-notificacion">
+        <span>✅</span>
+        <span id="toast-mensaje">Acción realizada</span>
+    </div>
+
+    <!-- ================================================================
+     JAVASCRIPT - Lógica completa del Panel Administrativo
+     ================================================================ -->
+    <script>
+        // ==============================================================
+        // DATOS SIMULADOS (MOCKING) - Capa de Negocio
+        // ==============================================================
+
+        // ---------- INVENTARIO (LadrilloBLL.ObtenerInventarioEmpresa) ----------
+        const inventarioEmpresa = [
+            { idLadrillo: 1, nombre: "King Kong 18 Huecos", categoria: "Muros Portantes", precioPorMillar: 620.00, stockMillares: 150, icono: "🧱" },
+            { idLadrillo: 2, nombre: "Pandereta Lisa", categoria: "Tabiquería", precioPorMillar: 480.00, stockMillares: 200, icono: "🏗️" },
+            { idLadrillo: 3, nombre: "Techo 12", categoria: "Techos", precioPorMillar: 750.00, stockMillares: 85, icono: "🏠" },
+            { idLadrillo: 4, nombre: "Bloque 20", categoria: "Muros Portantes", precioPorMillar: 900.00, stockMillares: 0, icono: "🧱" },
+            { idLadrillo: 5, nombre: "King Kong Caravista", categoria: "Revestimiento", precioPorMillar: 1100.00, stockMillares: 45, icono: "✨" },
+            { idLadrillo: 6, nombre: "Pandereta Acanalada", categoria: "Tabiquería", precioPorMillar: 520.00, stockMillares: 0, icono: "🏗️" }
+        ];
+
+        // ---------- ÓRDENES DE PRODUCCIÓN ----------
+        const ordenesProduccion = [
+            { id: "OP-001", producto: "Bloque 20", cantidad: 50, fechaInicio: "2026-07-10", fechaEstimada: "2026-07-20", estado: "proceso", icono: "🧱" },
+            { id: "OP-002", producto: "Pandereta Acanalada", cantidad: 80, fechaInicio: "2026-07-11", fechaEstimada: "2026-07-22", estado: "proceso", icono: "🏗️" },
+            { id: "OP-003", producto: "King Kong 18 Huecos", cantidad: 100, fechaInicio: "2026-07-05", fechaEstimada: "2026-07-12", estado: "completado", icono: "🧱" },
+            { id: "OP-004", producto: "Techo 12", cantidad: 60, fechaInicio: "2026-07-14", fechaEstimada: "2026-07-25", estado: "pendiente", icono: "🏠" },
+            { id: "OP-005", producto: "King Kong Caravista", cantidad: 30, fechaInicio: "2026-07-01", fechaEstimada: "2026-07-08", estado: "completado", icono: "✨" }
+        ];
+
+        // ---------- PEDIDOS ----------
+        const pedidos = [
+            { id: "PED-0041", cliente: "Constructora Los Andes SAC", producto: "King Kong 18 Huecos", cantidad: 20, total: 12400.00, fecha: "2026-07-12", estado: "pendiente" },
+            { id: "PED-0040", cliente: "Inmobiliaria Paraíso EIRL", producto: "Pandereta Lisa", cantidad: 35, total: 16800.00, fecha: "2026-07-11", estado: "proceso" },
+            { id: "PED-0039", cliente: "Arq. Carlos Mendoza", producto: "King Kong Caravista", cantidad: 5, total: 5500.00, fecha: "2026-07-10", estado: "completado" },
+            { id: "PED-0038", cliente: "Municipalidad Prov. Trujillo", producto: "Techo 12", cantidad: 40, total: 30000.00, fecha: "2026-07-09", estado: "completado" },
+            { id: "PED-0037", cliente: "Constructora Los Andes SAC", producto: "Bloque 20", cantidad: 15, total: 13500.00, fecha: "2026-07-08", estado: "cancelado" },
+            { id: "PED-0036", cliente: "Ferretería El Constructor", producto: "Pandereta Lisa", cantidad: 50, total: 24000.00, fecha: "2026-07-07", estado: "completado" },
+            { id: "PED-0035", cliente: "Ing. María López", producto: "King Kong 18 Huecos", cantidad: 10, total: 6200.00, fecha: "2026-07-06", estado: "proceso" }
+        ];
+
+        // ---------- CLIENTES ----------
+        const clientes = [
+            { id: 1, nombre: "Constructora Los Andes SAC", ruc: "20487654321", telefono: "044-256-789", ciudad: "Trujillo", compras: 8, estado: "activo", tipo: "empresa" },
+            { id: 2, nombre: "Inmobiliaria Paraíso EIRL", ruc: "20412345678", telefono: "044-312-456", ciudad: "Trujillo", compras: 12, estado: "activo", tipo: "empresa" },
+            { id: 3, nombre: "Arq. Carlos Mendoza", ruc: "10456789012", telefono: "976-543-210", ciudad: "Laredo", compras: 3, estado: "activo", tipo: "persona" },
+            { id: 4, nombre: "Municipalidad Prov. Trujillo", ruc: "20198765432", telefono: "044-200-100", ciudad: "Trujillo", compras: 5, estado: "activo", tipo: "gobierno" },
+            { id: 5, nombre: "Ferretería El Constructor", ruc: "10234567890", telefono: "044-456-123", ciudad: "El Porvenir", compras: 15, estado: "activo", tipo: "empresa" },
+            { id: 6, nombre: "Ing. María López", ruc: "10789012345", telefono: "987-654-321", ciudad: "Víctor Larco", compras: 2, estado: "activo", tipo: "persona" },
+            { id: 7, nombre: "Constructora NorPerú SA", ruc: "20567890123", telefono: "044-789-012", ciudad: "Trujillo", compras: 0, estado: "inactivo", tipo: "empresa" }
+        ];
+
+        // ---------- REPORTES DISPONIBLES ----------
+        const reportesDisponibles = [
+            { nombre: "Reporte de Inventario", descripcion: "Stock actual de todos los productos con valorización", ultima: "2026-07-12", icono: "📦" },
+            { nombre: "Reporte de Ventas Mensual", descripcion: "Resumen de pedidos y facturación del mes", ultima: "2026-06-30", icono: "💰" },
+            { nombre: "Reporte de Producción", descripcion: "Órdenes de producción completadas y en proceso", ultima: "2026-07-10", icono: "🏭" },
+            { nombre: "Reporte de Clientes", descripcion: "Directorio y análisis de cartera de clientes", ultima: "2026-07-01", icono: "👥" },
+            { nombre: "Reporte de Productos Agotados", descripcion: "Productos sin stock con recomendación de producción", ultima: "2026-07-13", icono: "⚠️" }
+        ];
+
+        // ==============================================================
+        // NAVEGACIÓN DEL SIDEBAR
+        // ==============================================================
+
+        /**
+         * Navega a una sección específica del panel administrativo.
+         * Oculta todas las secciones, muestra la seleccionada y actualiza
+         * el estado activo del sidebar.
+         *
+         * @param {string} seccion - Nombre de la sección (ej. 'inventario', 'dashboard').
+         */
+        function navegarA(seccion) {
+            // Ocultar todas las secciones
+            document.querySelectorAll('.seccion-vista').forEach(v => v.classList.remove('activa'));
+
+            // Desactivar todos los items del sidebar
+            document.querySelectorAll('.sidebar-item').forEach(i => i.classList.remove('activo'));
+
+            // Mostrar la sección seleccionada
+            const vista = document.getElementById(`vista-${seccion}`);
+            if (vista) {
+                vista.classList.remove('activa');
+                // Forzar reflow para reiniciar la animación
+                void vista.offsetWidth;
+                vista.classList.add('activa');
+            }
+
+            // Activar el item del sidebar correspondiente
+            const item = document.querySelector(`[data-seccion="${seccion}"]`);
+            if (item) item.classList.add('activo');
+
+            // Actualizar título de la pestaña del navegador
+            const titulos = {
+                inventario: 'Inventario', dashboard: 'Dashboard', produccion: 'Producción',
+                pedidos: 'Pedidos', clientes: 'Clientes', reportes: 'Reportes',
+                configuracion: 'Configuración'
+            };
+            document.title = `Delta SAC | Panel Administrativo — ${titulos[seccion] || seccion}`;
+
+            // Renderizar el contenido de la sección si tiene función de renderizado
+            const renderizadores = {
+                inventario: inicializarInventario,
+                dashboard: inicializarDashboard,
+                produccion: inicializarProduccion,
+                pedidos: inicializarPedidos,
+                clientes: inicializarClientes,
+                reportes: inicializarReportes
+            };
+
+            if (renderizadores[seccion]) renderizadores[seccion]();
+
+            // Actualizar fecha en el header de la sección
+            actualizarTodasFechas();
+        }
+
+        // ==============================================================
+        // UTILIDADES COMPARTIDAS
+        // ==============================================================
+
+        /** Actualiza todos los elementos de fecha visibles */
+        function actualizarTodasFechas() {
+            const opciones = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+            const fecha = new Date().toLocaleDateString('es-PE', opciones);
+            const hora = new Date().toLocaleTimeString('es-PE', { hour: '2-digit', minute: '2-digit' });
+            const texto = `📅 ${fecha} — ${hora}`;
+
+            ['fecha-actual', 'fecha-dashboard', 'fecha-produccion', 'fecha-pedidos',
+                'fecha-clientes', 'fecha-reportes', 'fecha-config'].forEach(id => {
+                    const el = document.getElementById(id);
+                    if (el) el.textContent = texto;
+                });
+        }
+
+        /** Muestra un toast de notificación */
+        function mostrarToast(mensaje) {
+            const toast = document.getElementById('toast-notificacion');
+            document.getElementById('toast-mensaje').textContent = mensaje;
+            toast.classList.add('visible');
+            setTimeout(() => toast.classList.remove('visible'), 3000);
+        }
+
+        /** Toggle switch on/off */
+        function toggleSwitch(btn) {
+            btn.classList.toggle('activo');
+            const estado = btn.classList.contains('activo') ? 'activado' : 'desactivado';
+            mostrarToast(`Ajuste ${estado} correctamente`);
+        }
+
+        // Mapas de clases CSS reutilizables
+        function obtenerClaseCategoria(cat) {
+            return { 'Muros Portantes': 'cat-muros', 'Tabiquería': 'cat-tabiqueria', 'Techos': 'cat-techos', 'Revestimiento': 'cat-revestimiento' }[cat] || 'cat-muros';
+        }
+
+        function obtenerClaseAvatar(cat) {
+            return { 'Muros Portantes': 'avatar-muros', 'Tabiquería': 'avatar-tabiqueria', 'Techos': 'avatar-techos', 'Revestimiento': 'avatar-revestimiento' }[cat] || 'avatar-muros';
+        }
+
+        function generarBadgeStock(stock) {
+            if (stock === 0) return `<span class="stock-badge stock-agotado"><span class="stock-punto punto-agotado"></span> Agotado</span>`;
+            if (stock < 50) return `<span class="stock-badge stock-bajo"><span class="stock-punto punto-bajo"></span> ${stock} millares</span>`;
+            return `<span class="stock-badge stock-disponible"><span class="stock-punto punto-disponible"></span> ${stock} millares</span>`;
+        }
+
+        function generarBadgeEstado(estado) {
+            const map = {
+                completado: ['status-completado', '✅ Completado'],
+                pendiente: ['status-pendiente', '⏳ Pendiente'],
+                proceso: ['status-proceso', '🔄 En Proceso'],
+                cancelado: ['status-cancelado', '❌ Cancelado'],
+                activo: ['status-activo', '✅ Activo'],
+                inactivo: ['status-inactivo', '⏸️ Inactivo']
+            };
+            const [clase, texto] = map[estado] || ['status-pendiente', estado];
+            return `<span class="status-badge ${clase}">${texto}</span>`;
+        }
+
+        // ==============================================================
+        // SECCIÓN 1: INVENTARIO
+        // ==============================================================
+
+        function inicializarInventario() {
+            renderizarKPIsInventario();
+            renderizarTablaInventario(inventarioEmpresa);
+        }
+
+        function renderizarKPIsInventario() {
+            const kpis = {
+                total: inventarioEmpresa.length,
+                stock: inventarioEmpresa.reduce((s, p) => s + p.stockMillares, 0),
+                agotados: inventarioEmpresa.filter(p => p.stockMillares === 0).length,
+                valor: inventarioEmpresa.reduce((s, p) => s + (p.stockMillares * p.precioPorMillar), 0)
+            };
+
+            document.getElementById('kpi-grid').innerHTML = `
+        <div class="kpi-card"><div class="kpi-header"><span class="kpi-label">Total Productos</span><span class="kpi-icono">📦</span></div><div class="kpi-valor">${kpis.total}</div><div class="kpi-detalle">Tipos de ladrillos registrados</div></div>
+        <div class="kpi-card"><div class="kpi-header"><span class="kpi-label">Stock Total</span><span class="kpi-icono">🏭</span></div><div class="kpi-valor">${kpis.stock}</div><div class="kpi-detalle">Millares en almacén</div></div>
+        <div class="kpi-card"><div class="kpi-header"><span class="kpi-label">Sin Stock</span><span class="kpi-icono">⚠️</span></div><div class="kpi-valor" style="color:${kpis.agotados > 0 ? '#E74C3C' : '#2ECC71'};">${kpis.agotados}</div><div class="kpi-detalle">Productos requieren producción</div></div>
+        <div class="kpi-card"><div class="kpi-header"><span class="kpi-label">Valor Inventario</span><span class="kpi-icono">💰</span></div><div class="kpi-valor">S/ ${kpis.valor.toLocaleString('es-PE')}</div><div class="kpi-detalle">Valor total en almacén</div></div>
+    `;
+        }
+
+        function renderizarTablaInventario(datos) {
+            document.getElementById('tabla-cuerpo').innerHTML = datos.map(p => {
+                const agotada = p.stockMillares === 0 ? 'fila-agotada' : '';
+                const estado = p.stockMillares === 0
+                    ? `<span class="alerta-agotado">🔴 Agotado — Producir</span>`
+                    : `<span style="color:var(--color-exito);font-weight:600;font-size:0.85rem;">✅ Activo</span>`;
+                return `<tr class="${agotada}">
+            <td class="celda-id">#${String(p.idLadrillo).padStart(3, '0')}</td>
+            <td><div class="celda-producto"><div class="producto-avatar ${obtenerClaseAvatar(p.categoria)}">${p.icono}</div><span class="producto-nombre-tabla">${p.nombre}</span></div></td>
+            <td><span class="categoria-badge ${obtenerClaseCategoria(p.categoria)}">${p.categoria}</span></td>
+            <td class="celda-precio">S/ ${p.precioPorMillar.toFixed(2)}</td>
+            <td>${generarBadgeStock(p.stockMillares)}</td>
+            <td>${estado}</td></tr>`;
+            }).join('');
+            document.getElementById('badge-total-productos').textContent = `${datos.length} productos`;
+            document.getElementById('footer-info').textContent = `Mostrando ${datos.length} de ${inventarioEmpresa.length} productos`;
+        }
+
+        function filtrarTabla(termino) {
+            const t = termino.toLowerCase().trim();
+            if (!t) { renderizarTablaInventario(inventarioEmpresa); return; }
+            renderizarTablaInventario(inventarioEmpresa.filter(p =>
+                p.nombre.toLowerCase().includes(t) || p.categoria.toLowerCase().includes(t) || p.idLadrillo.toString().includes(t)
+            ));
+        }
+
+        function exportarDatos() {
+            let csv = 'ID,Nombre,Categoría,Precio por Millar (S/),Stock (Millares),Estado\n';
+            inventarioEmpresa.forEach(p => {
+                csv += `${p.idLadrillo},"${p.nombre}","${p.categoria}",${p.precioPorMillar.toFixed(2)},${p.stockMillares},${p.stockMillares === 0 ? 'AGOTADO' : 'Activo'}\n`;
+            });
+            console.log('📥 CSV:\n', csv);
+            alert(`📥 EXPORTACIÓN DE INVENTARIO\n${'━'.repeat(35)}\n\n${inventarioEmpresa.length} registros exportados.\n\n✅ Datos en consola (F12) en formato CSV.\n📌 En producción se generaría un archivo .xlsx.`);
+        }
+
+        // ==============================================================
+        // SECCIÓN 2: DASHBOARD
+        // ==============================================================
+
+        function inicializarDashboard() {
+            renderizarKPIsDashboard();
+            renderizarGraficoVentas();
+            renderizarDonaCategorias();
+            renderizarTimeline();
+        }
+
+        function renderizarKPIsDashboard() {
+            const totalPedidos = pedidos.length;
+            const ingresos = pedidos.filter(p => p.estado !== 'cancelado').reduce((s, p) => s + p.total, 0);
+            const clientesActivos = clientes.filter(c => c.estado === 'activo').length;
+            const produccionActiva = ordenesProduccion.filter(o => o.estado === 'proceso').length;
+
+            document.getElementById('kpi-dashboard').innerHTML = `
+        <div class="kpi-card"><div class="kpi-header"><span class="kpi-label">Pedidos del Mes</span><span class="kpi-icono">📋</span></div><div class="kpi-valor">${totalPedidos}</div><div class="kpi-detalle">Pedidos registrados en julio</div></div>
+        <div class="kpi-card"><div class="kpi-header"><span class="kpi-label">Ingresos del Mes</span><span class="kpi-icono">💰</span></div><div class="kpi-valor">S/ ${ingresos.toLocaleString('es-PE')}</div><div class="kpi-detalle">Facturación julio 2026</div></div>
+        <div class="kpi-card"><div class="kpi-header"><span class="kpi-label">Clientes Activos</span><span class="kpi-icono">👥</span></div><div class="kpi-valor">${clientesActivos}</div><div class="kpi-detalle">Clientes con actividad reciente</div></div>
+        <div class="kpi-card"><div class="kpi-header"><span class="kpi-label">Producción Activa</span><span class="kpi-icono">🏭</span></div><div class="kpi-valor" style="color:#5DADE2;">${produccionActiva}</div><div class="kpi-detalle">Órdenes en proceso actualmente</div></div>
+    `;
+        }
+
+        function renderizarGraficoVentas() {
+            const ventasMes = [
+                { label: 'King Kong', valor: 45, color: '#3498DB' },
+                { label: 'Pandereta', valor: 85, color: '#9B59B6' },
+                { label: 'Techo 12', valor: 40, color: '#2ECC71' },
+                { label: 'Bloque', valor: 0, color: '#E74C3C' },
+                { label: 'Caravista', valor: 15, color: '#F1C40F' },
+                { label: 'P. Acanalada', valor: 0, color: '#E67E22' }
+            ];
+            const max = Math.max(...ventasMes.map(v => v.valor), 1);
+            document.getElementById('grafico-ventas').innerHTML = ventasMes.map(v => `
+        <div class="barra-item">
+            <div class="barra-valor">${v.valor}</div>
+            <div class="barra" style="height:${Math.max((v.valor / max) * 180, 8)}px; background:linear-gradient(to top, ${v.color}CC, ${v.color});"></div>
+            <div class="barra-label">${v.label}</div>
+        </div>
+    `).join('');
+        }
+
+        function renderizarDonaCategorias() {
+            const cats = {};
+            inventarioEmpresa.forEach(p => { cats[p.categoria] = (cats[p.categoria] || 0) + p.stockMillares; });
+            const total = Object.values(cats).reduce((s, v) => s + v, 0) || 1;
+            const colores = { 'Muros Portantes': '#3498DB', 'Tabiquería': '#9B59B6', 'Techos': '#2ECC71', 'Revestimiento': '#F1C40F' };
+
+            let acumulado = 0;
+            const segmentos = Object.entries(cats).map(([cat, val]) => {
+                const inicio = (acumulado / total) * 360;
+                acumulado += val;
+                const fin = (acumulado / total) * 360;
+                return { cat, val, inicio, fin, color: colores[cat] || '#888' };
+            });
+
+            let gradiente = segmentos.map(s => `${s.color} ${s.inicio}deg ${s.fin}deg`).join(', ');
+
+            const leyendaHTML = segmentos.map(s => `
+        <div class="dona-leyenda-item">
+            <span class="dona-leyenda-color" style="background:${s.color};"></span>
+            <span>${s.cat}</span>
+            <span class="dona-leyenda-valor">${s.val} mil.</span>
+        </div>
+    `).join('');
+
+            document.getElementById('dona-categorias').innerHTML = `
+        <div class="dona" style="background: conic-gradient(${gradiente});">
+            <div class="dona-centro"><div class="dona-centro-valor">${total}</div><div class="dona-centro-label">Millares</div></div>
+        </div>
+        <div class="dona-leyenda">${leyendaHTML}</div>
+    `;
+        }
+
+        function renderizarTimeline() {
+            const actividades = [
+                { texto: 'Pedido PED-0041 registrado — Constructora Los Andes SAC', hora: 'Hace 1 hora', color: '#3498DB' },
+                { texto: 'Orden OP-001 (Bloque 20) al 60% de avance', hora: 'Hace 3 horas', color: '#F39C12' },
+                { texto: 'Pedido PED-0040 despachado — Inmobiliaria Paraíso', hora: 'Hace 5 horas', color: '#2ECC71' },
+                { texto: 'Alerta: King Kong Caravista con stock bajo (45 millares)', hora: 'Hace 8 horas', color: '#E74C3C' },
+                { texto: 'Orden OP-005 completada — 30 millares de Caravista', hora: 'Hace 12 horas', color: '#2ECC71' },
+                { texto: 'Nuevo cliente registrado: Ing. María López', hora: 'Hace 18 horas', color: '#9B59B6' }
+            ];
+
+            document.getElementById('timeline-actividad').innerHTML = actividades.map(a => `
+        <div class="timeline-item">
+            <div class="timeline-dot" style="background:${a.color};"></div>
+            <div class="timeline-contenido">
+                <div class="timeline-texto">${a.texto}</div>
+                <div class="timeline-hora">${a.hora}</div>
+            </div>
+        </div>
+    `).join('');
+        }
+
+        // ==============================================================
+        // SECCIÓN 3: PRODUCCIÓN
+        // ==============================================================
+
+        let produccionFiltrada = [...ordenesProduccion];
+
+        function inicializarProduccion() {
+            const enProceso = ordenesProduccion.filter(o => o.estado === 'proceso').length;
+            const pendientes = ordenesProduccion.filter(o => o.estado === 'pendiente').length;
+            const completados = ordenesProduccion.filter(o => o.estado === 'completado').length;
+            const totalMillares = ordenesProduccion.reduce((s, o) => s + o.cantidad, 0);
+
+            document.getElementById('kpi-produccion').innerHTML = `
+        <div class="kpi-card"><div class="kpi-header"><span class="kpi-label">En Proceso</span><span class="kpi-icono">🔄</span></div><div class="kpi-valor" style="color:#5DADE2;">${enProceso}</div><div class="kpi-detalle">Órdenes en producción activa</div></div>
+        <div class="kpi-card"><div class="kpi-header"><span class="kpi-label">Pendientes</span><span class="kpi-icono">⏳</span></div><div class="kpi-valor" style="color:#F39C12;">${pendientes}</div><div class="kpi-detalle">Órdenes por iniciar</div></div>
+        <div class="kpi-card"><div class="kpi-header"><span class="kpi-label">Completados</span><span class="kpi-icono">✅</span></div><div class="kpi-valor" style="color:#2ECC71;">${completados}</div><div class="kpi-detalle">Órdenes finalizadas este mes</div></div>
+        <div class="kpi-card"><div class="kpi-header"><span class="kpi-label">Total Programado</span><span class="kpi-icono">📦</span></div><div class="kpi-valor">${totalMillares}</div><div class="kpi-detalle">Millares programados</div></div>
+    `;
+
+            renderizarTablaProduccion(ordenesProduccion);
+        }
+
+        function renderizarTablaProduccion(datos) {
+            document.getElementById('tabla-produccion').innerHTML = datos.map(o => `
+        <tr>
+            <td><span style="font-weight:700;color:var(--color-primario-claro);">${o.id}</span></td>
+            <td><div class="celda-producto"><div class="producto-avatar avatar-muros">${o.icono}</div><span class="producto-nombre-tabla">${o.producto}</span></div></td>
+            <td style="font-weight:600;">${o.cantidad} millares</td>
+            <td>${o.fechaInicio}</td>
+            <td>${o.fechaEstimada}</td>
+            <td>${generarBadgeEstado(o.estado)}</td>
+            <td><button class="btn-accion btn-secundario" style="padding:6px 12px;font-size:0.75rem;" onclick="verDetalleOrden('${o.id}')">👁️ Ver</button></td>
+        </tr>
+    `).join('');
+            document.getElementById('badge-produccion').textContent = `${datos.length} órdenes`;
+            document.getElementById('footer-produccion').textContent = `Mostrando ${datos.length} órdenes`;
+        }
+
+        function filtrarProduccion(termino) {
+            const t = termino.toLowerCase().trim();
+            if (!t) { renderizarTablaProduccion(ordenesProduccion); return; }
+            renderizarTablaProduccion(ordenesProduccion.filter(o =>
+                o.producto.toLowerCase().includes(t) || o.id.toLowerCase().includes(t) || o.estado.includes(t)
+            ));
+        }
+
+        function nuevaOrdenProduccion() {
+            mostrarToast('📝 Formulario de nueva orden de producción abierto');
+            alert('➕ NUEVA ORDEN DE PRODUCCIÓN\n' + '━'.repeat(35) + '\n\nEn producción, este botón abre un modal con formulario para:\n• Seleccionar producto\n• Definir cantidad (millares)\n• Establecer fechas de inicio y fin\n• Asignar a línea de producción\n\n📌 Funcionalidad disponible en la versión completa.');
+        }
+
+        function verDetalleOrden(id) {
+            const orden = ordenesProduccion.find(o => o.id === id);
+            if (!orden) return;
+            alert(`📋 DETALLE DE ORDEN ${orden.id}\n${'━'.repeat(35)}\n\n🧱 Producto: ${orden.producto}\n📦 Cantidad: ${orden.cantidad} millares\n📅 Inicio: ${orden.fechaInicio}\n📅 Estimado: ${orden.fechaEstimada}\n📊 Estado: ${orden.estado.toUpperCase()}`);
+        }
+
+        // ==============================================================
+        // SECCIÓN 4: PEDIDOS
+        // ==============================================================
+
+        function inicializarPedidos() {
+            const totalPed = pedidos.length;
+            const pendientesPed = pedidos.filter(p => p.estado === 'pendiente').length;
+            const entregados = pedidos.filter(p => p.estado === 'completado').length;
+            const facturacion = pedidos.filter(p => p.estado !== 'cancelado').reduce((s, p) => s + p.total, 0);
+
+            document.getElementById('kpi-pedidos').innerHTML = `
+        <div class="kpi-card"><div class="kpi-header"><span class="kpi-label">Total Pedidos</span><span class="kpi-icono">📋</span></div><div class="kpi-valor">${totalPed}</div><div class="kpi-detalle">Pedidos registrados este mes</div></div>
+        <div class="kpi-card"><div class="kpi-header"><span class="kpi-label">Pendientes</span><span class="kpi-icono">⏳</span></div><div class="kpi-valor" style="color:#F39C12;">${pendientesPed}</div><div class="kpi-detalle">Pedidos por procesar</div></div>
+        <div class="kpi-card"><div class="kpi-header"><span class="kpi-label">Entregados</span><span class="kpi-icono">✅</span></div><div class="kpi-valor" style="color:#2ECC71;">${entregados}</div><div class="kpi-detalle">Pedidos completados</div></div>
+        <div class="kpi-card"><div class="kpi-header"><span class="kpi-label">Facturación</span><span class="kpi-icono">💰</span></div><div class="kpi-valor">S/ ${facturacion.toLocaleString('es-PE')}</div><div class="kpi-detalle">Ingresos por pedidos</div></div>
+    `;
+
+            renderizarTablaPedidos(pedidos);
+        }
+
+        function renderizarTablaPedidos(datos) {
+            document.getElementById('tabla-pedidos').innerHTML = datos.map(p => `
+        <tr>
+            <td><span style="font-weight:700;color:var(--color-primario-claro);">${p.id}</span></td>
+            <td style="font-weight:600;">${p.cliente}</td>
+            <td>${p.producto}</td>
+            <td style="font-weight:600;">${p.cantidad} mil.</td>
+            <td class="celda-precio">S/ ${p.total.toLocaleString('es-PE', { minimumFractionDigits: 2 })}</td>
+            <td>${p.fecha}</td>
+            <td>${generarBadgeEstado(p.estado)}</td>
+        </tr>
+    `).join('');
+            document.getElementById('badge-pedidos').textContent = `${datos.length} pedidos`;
+            document.getElementById('footer-pedidos').textContent = `Mostrando ${datos.length} de ${pedidos.length} pedidos`;
+        }
+
+        function filtrarPedidos(termino) {
+            const t = termino.toLowerCase().trim();
+            if (!t) { renderizarTablaPedidos(pedidos); return; }
+            renderizarTablaPedidos(pedidos.filter(p =>
+                p.cliente.toLowerCase().includes(t) || p.producto.toLowerCase().includes(t) || p.id.toLowerCase().includes(t) || p.estado.includes(t)
+            ));
+        }
+
+        function nuevoPedido() {
+            mostrarToast('📝 Formulario de nuevo pedido abierto');
+            alert('➕ NUEVO PEDIDO\n' + '━'.repeat(35) + '\n\nEn producción, este botón abre un modal para:\n• Seleccionar cliente\n• Elegir productos del catálogo\n• Definir cantidad\n• Calcular total automáticamente\n• Generar comprobante\n\n📌 Funcionalidad disponible en la versión completa.');
+        }
+
+        // ==============================================================
+        // SECCIÓN 5: CLIENTES
+        // ==============================================================
+
+        function inicializarClientes() {
+            const totalCli = clientes.length;
+            const activos = clientes.filter(c => c.estado === 'activo').length;
+            const empresas = clientes.filter(c => c.tipo === 'empresa').length;
+            const totalCompras = clientes.reduce((s, c) => s + c.compras, 0);
+
+            document.getElementById('kpi-clientes').innerHTML = `
+        <div class="kpi-card"><div class="kpi-header"><span class="kpi-label">Total Clientes</span><span class="kpi-icono">👥</span></div><div class="kpi-valor">${totalCli}</div><div class="kpi-detalle">Clientes en la base de datos</div></div>
+        <div class="kpi-card"><div class="kpi-header"><span class="kpi-label">Activos</span><span class="kpi-icono">✅</span></div><div class="kpi-valor" style="color:#2ECC71;">${activos}</div><div class="kpi-detalle">Clientes con actividad reciente</div></div>
+        <div class="kpi-card"><div class="kpi-header"><span class="kpi-label">Empresas</span><span class="kpi-icono">🏢</span></div><div class="kpi-valor">${empresas}</div><div class="kpi-detalle">Clientes tipo empresa</div></div>
+        <div class="kpi-card"><div class="kpi-header"><span class="kpi-label">Compras Totales</span><span class="kpi-icono">🛒</span></div><div class="kpi-valor">${totalCompras}</div><div class="kpi-detalle">Pedidos acumulados</div></div>
+    `;
+
+            renderizarTablaClientes(clientes);
+        }
+
+        function renderizarTablaClientes(datos) {
+            const tipoIcon = { empresa: '🏢', persona: '👤', gobierno: '🏛️' };
+            document.getElementById('tabla-clientes').innerHTML = datos.map(c => `
+        <tr>
+            <td class="celda-id">#${String(c.id).padStart(3, '0')}</td>
+            <td><div class="celda-producto"><div class="producto-avatar" style="background:rgba(52,152,219,0.15);font-size:1.2rem;">${tipoIcon[c.tipo] || '👤'}</div><span class="producto-nombre-tabla">${c.nombre}</span></div></td>
+            <td style="font-family:monospace;font-size:0.85rem;color:var(--texto-secundario);">${c.ruc}</td>
+            <td>${c.telefono}</td>
+            <td>${c.ciudad}</td>
+            <td style="font-weight:700;">${c.compras}</td>
+            <td>${generarBadgeEstado(c.estado)}</td>
+        </tr>
+    `).join('');
+            document.getElementById('badge-clientes').textContent = `${datos.length} clientes`;
+            document.getElementById('footer-clientes').textContent = `Mostrando ${datos.length} de ${clientes.length} clientes`;
+        }
+
+        function filtrarClientes(termino) {
+            const t = termino.toLowerCase().trim();
+            if (!t) { renderizarTablaClientes(clientes); return; }
+            renderizarTablaClientes(clientes.filter(c =>
+                c.nombre.toLowerCase().includes(t) || c.ruc.includes(t) || c.ciudad.toLowerCase().includes(t) || c.estado.includes(t)
+            ));
+        }
+
+        function nuevoCliente() {
+            mostrarToast('📝 Formulario de nuevo cliente abierto');
+            alert('➕ NUEVO CLIENTE\n' + '━'.repeat(35) + '\n\nEn producción, este botón abre un modal para:\n• Nombre / Razón social\n• RUC / DNI\n• Dirección y ciudad\n• Teléfono y email\n• Tipo (Empresa, Persona, Gobierno)\n\n📌 Funcionalidad disponible en la versión completa.');
+        }
+
+        // ==============================================================
+        // SECCIÓN 6: REPORTES
+        // ==============================================================
+
+        function inicializarReportes() {
+            renderizarReportesCards();
+            renderizarGraficoIngresos();
+            renderizarGraficoTopProductos();
+            renderizarTablaReportes();
+        }
+
+        function renderizarReportesCards() {
+            const ingresosTotal = pedidos.filter(p => p.estado !== 'cancelado').reduce((s, p) => s + p.total, 0);
+            const producidos = ordenesProduccion.filter(o => o.estado === 'completado').reduce((s, o) => s + o.cantidad, 0);
+            const ticketPromedio = ingresosTotal / pedidos.filter(p => p.estado !== 'cancelado').length;
+
+            document.getElementById('reportes-grid').innerHTML = `
+        <div class="kpi-card"><div class="kpi-header"><span class="kpi-label">Ingresos Totales</span><span class="kpi-icono">💰</span></div><div class="kpi-valor">S/ ${ingresosTotal.toLocaleString('es-PE')}</div><div class="kpi-detalle">Facturación acumulada julio</div></div>
+        <div class="kpi-card"><div class="kpi-header"><span class="kpi-label">Producción Completada</span><span class="kpi-icono">🏭</span></div><div class="kpi-valor">${producidos} mil.</div><div class="kpi-detalle">Millares producidos este mes</div></div>
+        <div class="kpi-card"><div class="kpi-header"><span class="kpi-label">Ticket Promedio</span><span class="kpi-icono">🎫</span></div><div class="kpi-valor">S/ ${ticketPromedio.toLocaleString('es-PE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</div><div class="kpi-detalle">Promedio por pedido</div></div>
+    `;
+        }
+
+        function renderizarGraficoIngresos() {
+            const meses = [
+                { label: 'Feb', valor: 68000, color: '#3498DB' },
+                { label: 'Mar', valor: 82000, color: '#3498DB' },
+                { label: 'Abr', valor: 75000, color: '#3498DB' },
+                { label: 'May', valor: 91000, color: '#2ECC71' },
+                { label: 'Jun', valor: 87000, color: '#3498DB' },
+                { label: 'Jul', valor: 94900, color: '#E67E22' }
+            ];
+            const max = Math.max(...meses.map(m => m.valor));
+            document.getElementById('grafico-ingresos').innerHTML = meses.map(m => `
+        <div class="barra-item">
+            <div class="barra-valor">S/ ${(m.valor / 1000).toFixed(0)}k</div>
+            <div class="barra" style="height:${Math.max((m.valor / max) * 180, 8)}px;background:linear-gradient(to top,${m.color}CC,${m.color});"></div>
+            <div class="barra-label">${m.label}</div>
+        </div>
+    `).join('');
+        }
+
+        function renderizarGraficoTopProductos() {
+            const tops = [
+                { label: 'Pandereta L.', valor: 320, color: '#9B59B6' },
+                { label: 'King Kong', valor: 280, color: '#3498DB' },
+                { label: 'Techo 12', valor: 190, color: '#2ECC71' },
+                { label: 'Caravista', valor: 120, color: '#F1C40F' },
+                { label: 'Bloque', valor: 85, color: '#E74C3C' },
+                { label: 'P. Acanalada', valor: 70, color: '#E67E22' }
+            ];
+            const max = Math.max(...tops.map(t => t.valor));
+            document.getElementById('grafico-top-productos').innerHTML = tops.map(t => `
+        <div class="barra-item">
+            <div class="barra-valor">${t.valor}</div>
+            <div class="barra" style="height:${Math.max((t.valor / max) * 180, 8)}px;background:linear-gradient(to top,${t.color}CC,${t.color});"></div>
+            <div class="barra-label">${t.label}</div>
+        </div>
+    `).join('');
+        }
+
+        function renderizarTablaReportes() {
+            document.getElementById('tabla-reportes').innerHTML = reportesDisponibles.map(r => `
+        <tr>
+            <td><div class="celda-producto"><div class="producto-avatar" style="background:rgba(211,84,0,0.12);font-size:1.2rem;">${r.icono}</div><span class="producto-nombre-tabla">${r.nombre}</span></div></td>
+            <td style="color:var(--texto-secundario);font-size:0.85rem;">${r.descripcion}</td>
+            <td style="font-size:0.85rem;">${r.ultima}</td>
+            <td><button class="btn-accion btn-secundario" style="padding:6px 12px;font-size:0.75rem;" onclick="descargarReporte('${r.nombre}')">📥 Descargar</button></td>
+        </tr>
+    `).join('');
+        }
+
+        function generarReporte() {
+            mostrarToast('📊 Generando reporte consolidado...');
+            alert('📊 GENERAR REPORTE\n' + '━'.repeat(35) + '\n\nSeleccione el tipo de reporte:\n\n1. Inventario Actual\n2. Ventas del Mes\n3. Producción\n4. Clientes\n5. Consolidado General\n\n📌 En producción, se generaría un PDF/Excel descargable.');
+        }
+
+        function descargarReporte(nombre) {
+            mostrarToast(`📥 Descargando "${nombre}"...`);
+            setTimeout(() => {
+                alert(`📥 REPORTE: ${nombre}\n${'━'.repeat(35)}\n\n✅ Reporte generado exitosamente.\n📄 En producción, se descargaría como PDF.\n\n📌 Funcionalidad completa en versión final.`);
+            }, 500);
+        }
+
+        // ==============================================================
+        // SECCIÓN 7: CONFIGURACIÓN (ya tiene HTML estático)
+        // ==============================================================
+
+        function guardarConfigEmpresa() {
+            const razon = document.getElementById('cfg-razon').value;
+            const ruc = document.getElementById('cfg-ruc').value;
+            mostrarToast(`💾 Datos de "${razon}" (RUC: ${ruc}) guardados`);
+        }
+
+        function guardarConfigSistema() {
+            const stockMin = document.getElementById('cfg-stock-minimo').value;
+            const moneda = document.getElementById('cfg-moneda').value;
+            mostrarToast(`💾 Preferencias guardadas — Stock mínimo: ${stockMin} mil. | Moneda: ${moneda}`);
+        }
+
+        // ==============================================================
+        // INICIALIZACIÓN GLOBAL
+        // ==============================================================
+        document.addEventListener('DOMContentLoaded', () => {
+            actualizarTodasFechas();
+            inicializarInventario();
+        });
+    </script>
+
+</body>
+
+</html>
